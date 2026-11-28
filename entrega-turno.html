@@ -200,6 +200,7 @@
   }
   .pat-empty{font-size:13px;color:var(--muted);padding:6px 0}
   .sec-count{font-weight:700;color:var(--brand,#15487F);font-size:.92em}
+  .pend-prod{border-left:2px solid var(--line);padding-left:8px;margin:5px 0;display:flex;flex-direction:column;gap:5px}
   .ni-check{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink);cursor:pointer;padding:3px 0;user-select:none}
   .ni-check input{width:18px;height:18px;accent-color:var(--brand,#15487F);cursor:pointer}
   .hist-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto}
@@ -390,16 +391,10 @@
     <div id="centralSubs" style="display:none"></div>
   </div>
 
-  <div class="card">
-    <h2><span class="num">4</span> Novedades</h2>
-    <div class="field">
-      <label>Eventualidades</label>
-      <div class="toggle" data-toggle="event">
-        <button data-val="No" class="no">No</button>
-        <button data-val="Sí">Sí</button>
-      </div>
-      <textarea id="eventDetalle" class="hidden" placeholder="Detalle de la eventualidad..."></textarea>
-    </div>
+  <div class="card" id="cardPendientes">
+    <h2><span class="num">4</span> Pendientes a facturar</h2>
+    <div id="pendList"></div>
+    <button type="button" id="addPend" class="add-btn">+ Agregar pendiente</button>
   </div>
 
   <div class="card" id="invCard">
@@ -891,6 +886,7 @@ const state = {
   area:"", horario:"", event:"No"
 };
 let patients = [];
+let pendientes = []; // Pendientes a facturar: {paciente, producto, cantidad, dia}
 
 // ---- build inventory rows
 const invList = document.getElementById('invList');
@@ -1029,6 +1025,89 @@ document.getElementById('addPat').onclick=()=>{
   renderPatients(); render();
 };
 renderPatients();
+
+// ---- Pendientes a facturar ----
+const pendList=document.getElementById('pendList');
+// Normaliza un pendiente al formato con lista de productos
+function normPend(p){
+  if(!p) return {paciente:'',productos:[{nombre:'',cantidad:'',dia:''}]};
+  if(!Array.isArray(p.productos)){
+    // formato muy viejo: {paciente, producto, cantidad, dia} -> nuevo
+    p.productos=[{nombre:p.producto||'', cantidad:p.cantidad||'', dia:p.dia||''}];
+    delete p.producto; delete p.cantidad;
+  }
+  if(p.productos.length===0) p.productos.push({nombre:'',cantidad:'',dia:''});
+  // cada producto debe tener su propia fecha; si venía un día a nivel paciente, pásalo a los productos sin fecha
+  p.productos.forEach(pr=>{ if(pr.dia==null) pr.dia = (p.dia||''); });
+  delete p.dia;
+  if(p.paciente==null) p.paciente='';
+  return p;
+}
+function renderPendientes(){
+  pendList.innerHTML='';
+  if(pendientes.length===0){
+    const e=document.createElement('div');
+    e.className='pat-empty';
+    e.textContent='Sin pendientes agregados.';
+    pendList.appendChild(e);
+    return;
+  }
+  pendientes.forEach((raw,i)=>{
+    const p=normPend(raw);
+    const row=document.createElement('div');
+    row.className='pat-row';
+    const prodRows = p.productos.map((pr,j)=>`
+      <div class="pend-prod">
+        <div class="pat-top">
+          <input type="text" placeholder="Producto" value="${(pr.nombre||'').replace(/"/g,'&quot;')}" data-qi="${i}" data-pj="${j}" data-qf="nombre">
+          <input type="text" inputmode="numeric" placeholder="Cant." value="${(pr.cantidad||'').replace(/"/g,'&quot;')}" data-qi="${i}" data-pj="${j}" data-qf="cantidad" style="max-width:80px">
+          ${p.productos.length>1?`<button type="button" class="del" data-delprod="${i}" data-delprodj="${j}" title="Quitar producto" style="position:static">×</button>`:''}
+        </div>
+        <input type="date" title="Fecha del pendiente" value="${(pr.dia||'').replace(/"/g,'&quot;')}" data-qi="${i}" data-pj="${j}" data-qf="dia">
+      </div>`).join('');
+    row.innerHTML=`
+      <div class="pat-fields">
+        <input type="text" placeholder="Nombre del paciente" value="${(p.paciente||'').replace(/"/g,'&quot;')}" data-qi="${i}" data-qf="paciente">
+        ${prodRows}
+        <button type="button" class="add-btn" data-addprod="${i}" style="margin-top:4px;padding:7px">+ producto</button>
+      </div>
+      <button type="button" class="del" data-delq="${i}" title="Quitar paciente">×</button>`;
+    pendList.appendChild(row);
+  });
+  // paciente (nivel pendiente)
+  pendList.querySelectorAll('[data-qf="paciente"]').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.qi;
+      pendientes[i].paciente=e.target.value;
+      render();
+    });
+  });
+  // producto y cantidad (nivel producto)
+  pendList.querySelectorAll('[data-pj]').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.qi, j=+e.target.dataset.pj, f=e.target.dataset.qf;
+      pendientes[i].productos[j][f]=e.target.value;
+      render();
+    });
+  });
+  // + producto
+  pendList.querySelectorAll('[data-addprod]').forEach(b=>{
+    b.onclick=()=>{ const i=+b.dataset.addprod; pendientes[i].productos.push({nombre:'',cantidad:'',dia:''}); renderPendientes(); render(); };
+  });
+  // quitar un producto
+  pendList.querySelectorAll('[data-delprod]').forEach(b=>{
+    b.onclick=()=>{ const i=+b.dataset.delprod, j=+b.dataset.delprodj; pendientes[i].productos.splice(j,1); renderPendientes(); render(); };
+  });
+  // quitar paciente
+  pendList.querySelectorAll('[data-delq]').forEach(b=>{
+    b.onclick=()=>{ pendientes.splice(+b.dataset.delq,1); renderPendientes(); render(); };
+  });
+}
+document.getElementById('addPend').onclick=()=>{
+  pendientes.push({paciente:'',productos:[{nombre:'',cantidad:'',dia:''}]});
+  renderPendientes(); render();
+};
+renderPendientes();
 
 // ---- Central: sub-secciones por UCI / Hospitalización
 const CENTRAL_SECS = [
@@ -1171,8 +1250,12 @@ document.querySelectorAll('#areaSeg button').forEach(b=>{
     // Casilla "Pacientes" (total automático) en Central y UCI
     const totalAuto = (isCentral || state.area==='Farmacia UCI');
     document.getElementById('totalPacBox').style.display = totalAuto ? '' : 'none';
+    // "Pendientes a facturar": solo Cirugía, UCI y Central
+    const mostrarPend = (state.area==='Farmacia Cirugía' || state.area==='Farmacia UCI' || isCentral);
+    document.getElementById('cardPendientes').style.display = mostrarPend ? '' : 'none';
     renderPatients();
     renderCentralSubs();
+    renderPendientes();
     // Inventario Físico: ítems según área
     const invCardFis = document.getElementById('invEmergCard');
     if(state.area==='Farmacia Urgencias'){
@@ -1216,8 +1299,6 @@ document.querySelectorAll('[data-toggle]').forEach(group=>{
   });
 });
 
-// preselect defaults visually
-document.querySelector('[data-toggle=event] [data-val="No"]').classList.add('no');
 
 // default date = today
 const t=new Date();
@@ -1228,6 +1309,11 @@ document.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('inp
 
 function fmtDate(v){
   if(!v) return "__/__/__";
+  const [y,m,d]=v.split('-');
+  return `${d}/${m}/${y.slice(2)}`;
+}
+function fmtDiaPend(v){
+  if(!v) return "";
   const [y,m,d]=v.split('-');
   return `${d}/${m}/${y.slice(2)}`;
 }
@@ -1350,12 +1436,33 @@ function buildMessage(){
     }
   }
 
-  // Novedades
-  const ev=state.event, evD=document.getElementById('eventDetalle').value.trim();
-  if(ev==='Sí'){
-    L.push(DIV);
-    L.push(`📋 *NOVEDADES*`);
-    L.push(`Eventualidades: *Sí* — ${evD||'—'}`);
+  // Pendientes a facturar (solo Cirugía, UCI y Central)
+  if(state.area==='Farmacia Cirugía' || state.area==='Farmacia UCI' || state.area==='Servicio Farmacéutico Central'){
+    const prodsDe=(p)=> Array.isArray(p.productos)?p.productos:[{nombre:p.producto||'',cantidad:p.cantidad||'',dia:p.dia||''}];
+    const tieneAlgo=(p)=>{
+      const prods=prodsDe(p);
+      return (p.paciente||'').trim() || prods.some(pr=>(pr.nombre||'').trim()||(pr.cantidad||'').trim()||(pr.dia||'').trim());
+    };
+    const pend = pendientes.filter(tieneAlgo);
+    if(pend.length){
+      L.push(DIV);
+      L.push(`🧾 *PENDIENTES A FACTURAR*`);
+      pend.forEach(p=>{
+        const pac=(p.paciente||'').trim()||'—';
+        const prods=prodsDe(p).filter(pr=>(pr.nombre||'').trim()||(pr.cantidad||'').trim()||(pr.dia||'').trim());
+        L.push(`• *${pac}*`);
+        if(prods.length){
+          prods.forEach(pr=>{
+            const nom=(pr.nombre||'').trim()||'—';
+            const cant=(pr.cantidad||'').trim();
+            const dia=fmtDiaPend(pr.dia);
+            let ln=`   - ${nom}${cant?` (x${cant})`:''}`;
+            if(dia) ln+=` · ${dia}`;
+            L.push(ln);
+          });
+        }
+      });
+    }
   }
 
   // Inventario Consignados (solo Cirugía) — ocultar si todo vacío
@@ -1445,13 +1552,12 @@ function gv(id){ const el=document.getElementById(id); return el?el.value:''; }
 function saveState(){
   try{
     const data={
-      area:state.area, horario:state.horario, event:state.event,
+      area:state.area, horario:state.horario,
       entregaPersona:gv('entregaPersona'),
       tNevera:gv('tNevera'), tNevera2:gv('tNevera2'), tNevera3:gv('tNevera3'),
       tArea:gv('tArea'), humedad:gv('humedad'),
       emergAtendidos:gv('emergAtendidos'), emergIngresados:gv('emergIngresados'),
-      eventDetalle:gv('eventDetalle'),
-      patients:patients, centralPats:centralPats,
+      patients:patients, centralPats:centralPats, pendientes:pendientes,
       invC:{}, invF:{}
     };
     document.querySelectorAll('[data-inv]').forEach((inp,i)=>{ data.invC[CONSIGNADOS[i]]=inp.value; });
@@ -1466,13 +1572,13 @@ function loadState(){
   // arrays
   if(Array.isArray(data.patients)){ patients.length=0; data.patients.forEach(p=>patients.push(p)); }
   if(data.centralPats){ Object.keys(centralPats).forEach(k=>{ if(Array.isArray(data.centralPats[k])) centralPats[k]=data.centralPats[k]; }); }
+  if(Array.isArray(data.pendientes)){ pendientes.length=0; data.pendientes.forEach(p=>pendientes.push(p)); }
   // campos simples
   const setv=(id,v)=>{ const el=document.getElementById(id); if(el&&v!=null) el.value=v; };
   setv('entregaPersona',data.entregaPersona);
   setv('tNevera',data.tNevera); setv('tNevera2',data.tNevera2); setv('tNevera3',data.tNevera3);
   setv('tArea',data.tArea); setv('humedad',data.humedad);
   setv('emergAtendidos',data.emergAtendidos); setv('emergIngresados',data.emergIngresados);
-  setv('eventDetalle',data.eventDetalle);
   // horario
   if(data.horario){
     state.horario=data.horario;
@@ -1482,11 +1588,6 @@ function loadState(){
   if(data.area){
     const btn=[...document.querySelectorAll('#areaSeg button')].find(b=>b.dataset.area===data.area);
     if(btn){ window.__restaurandoArea=true; btn.click(); window.__restaurandoArea=false; }
-  }
-  // eventualidades toggle
-  if(data.event==='Sí'){
-    const eb=document.querySelector('[data-toggle=event] [data-val="Sí"]');
-    if(eb) eb.click();
   }
   // cantidades de inventario (después de reconstruir por área)
   if(data.invC) document.querySelectorAll('[data-inv]').forEach((inp,i)=>{ if(data.invC[CONSIGNADOS[i]]!=null) inp.value=data.invC[CONSIGNADOS[i]]; });
