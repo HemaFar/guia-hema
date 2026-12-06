@@ -991,7 +991,7 @@ function renderPatients(){
           <input class="nombre" type="text" placeholder="Nombre y apellido" value="${p.nombre.replace(/"/g,'&quot;')}" data-pi="${i}" data-pf="nombre">
         </div>
         ${extra}
-        ${(state.area==='Farmacia UCI'||state.area==='Farmacia Cirugía'||state.area==='Farmacia Urgencias') ? `<input type="text" placeholder="ARS (obligatoria)" value="${(p.ars||'').replace(/"/g,'&quot;')}" data-pi="${i}" data-pf="ars" class="${p.nombre.trim() && !(p.ars||'').trim() ? 'ars-falta' : ''}">` : ''}
+        ${(state.area==='Farmacia Cirugía'||state.area==='Farmacia Urgencias') ? `<input type="text" placeholder="ARS (obligatoria)" value="${(p.ars||'').replace(/"/g,'&quot;')}" data-pi="${i}" data-pf="ars" class="${p.nombre.trim() && !(p.ars||'').trim() ? 'ars-falta' : ''}">` : ''}
         <input type="text" placeholder="Notas" value="${p.nota.replace(/"/g,'&quot;')}" data-pi="${i}" data-pf="nota">
         ${state.area==='Farmacia UCI' ? `<label class="ni-check"><input type="checkbox" data-pi="${i}" data-pf="nuevo" ${p.nuevo?'checked':''}> Nuevo ingreso</label>` : ''}
       </div>
@@ -1172,7 +1172,6 @@ function renderCentralSubs(){
               ${camaField}
               <input class="nombre" type="text" placeholder="Nombre y apellido" value="${p.nombre.replace(/"/g,'&quot;')}" data-sk="${sec.key}" data-si="${i}" data-sf="nombre">
             </div>
-            <input type="text" placeholder="ARS (obligatoria)" value="${(p.ars||'').replace(/"/g,'&quot;')}" data-sk="${sec.key}" data-si="${i}" data-sf="ars" class="${p.nombre.trim() && !(p.ars||'').trim() ? 'ars-falta' : ''}">
             <input type="text" placeholder="Notas" value="${p.nota.replace(/"/g,'&quot;')}" data-sk="${sec.key}" data-si="${i}" data-sf="nota">
             <label class="ni-check"><input type="checkbox" data-sk="${sec.key}" data-si="${i}" data-sf="nuevo" ${p.nuevo?'checked':''}> Nuevo ingreso</label>
           </div>
@@ -1215,6 +1214,26 @@ document.querySelectorAll('#horarioSeg button').forEach(b=>{
 
 // ---- area selector
 const invCard=document.getElementById('invCard');
+// Vacía todos los campos del formulario (sin recargar ni tocar el área seleccionada)
+function limpiarCampos(){
+  // pacientes y pendientes
+  patients.length=0;
+  try{ Object.keys(centralPats).forEach(k=>{ centralPats[k].length=0; }); }catch(e){}
+  pendientes.length=0;
+  // campos de texto/numéricos del formulario
+  ['entregaPersona','tNevera','tNevera2','tNevera3','tArea','humedad',
+   'emergAtendidos','emergIngresados','totalPac','nuevoIng','fecha']
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  // inventarios (cantidades)
+  document.querySelectorAll('[data-inv],[data-invem]').forEach(i=>{ i.value=''; });
+  // re-render de listas
+  try{ renderPatients(); }catch(e){}
+  try{ renderCentralSubs(); }catch(e){}
+  try{ renderPendientes(); }catch(e){}
+  // borrar el guardado para que no reaparezca
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+}
+
 function hayDatosParaPerder(){
   // ¿Hay pacientes agregados con algún dato?
   const pac = patients.some(p=>p.cama.trim()||p.nombre.trim()||(p.ars||'').trim()||p.nota.trim());
@@ -1225,9 +1244,13 @@ function hayDatosParaPerder(){
 window.__restaurandoArea=false;
 document.querySelectorAll('#areaSeg button').forEach(b=>{
   b.onclick=()=>{
-    // Confirmar si cambias a OTRA área y ya hay pacientes escritos (no al restaurar desde guardado)
-    if(!window.__restaurandoArea && state.area && b.dataset.area!==state.area && hayDatosParaPerder()){
-      if(!confirm('Vas a cambiar de área y ya tienes pacientes cargados.\n\nLos datos pueden quedar incompletos para la nueva área (cada área pide campos distintos).\n\n¿Cambiar de todas formas?')) return;
+    const cambiaDeArea = state.area && b.dataset.area!==state.area;
+    // Al cambiar de área (no al restaurar), confirmar y LIMPIAR los campos del área anterior
+    if(!window.__restaurandoArea && cambiaDeArea){
+      if(hayDatosParaPerder()){
+        if(!confirm('Vas a cambiar de área. Se borrarán los datos que llenaste.\n\n¿Continuar?')) return;
+      }
+      limpiarCampos();
     }
     document.querySelectorAll('#areaSeg button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
@@ -1390,9 +1413,7 @@ function buildMessage(){
             const cama=p.cama.trim();
             const nom=p.nombre.trim();
             const nota=p.nota.trim();
-            const ars=(p.ars||'').trim();
             let line = cama ? `${cama} · ${nom}` : `· ${nom}`;
-            if(ars) line += ` | ARS: ${ars}`;
             if(nota) line += ` \`${nota}\``;
             L.push(line);
           });
@@ -1428,7 +1449,7 @@ function buildMessage(){
         const ars=(p.ars||'').trim();
         let line = cama ? `${cama} · ${nom}` : `· ${nom}`;
         if(status) line += ` — ${status}`;
-        if(ars) line += ` | ARS: ${ars}`;
+        if(ars && (esUrg||esCx)) line += ` | ARS: ${ars}`;
         if(fact) line += ` | Fact: ${fact}`;
         if(nota) line += ` \`${nota}\``;
         L.push(line);
@@ -1614,7 +1635,7 @@ function validarReporte(){
   //  - (Central se valida aparte, más abajo)
   const area = state.area;
   const usaStatusFact = (area==='Farmacia Cirugía' || area==='Farmacia Urgencias');
-  const usaArs = (area==='Farmacia UCI' || area==='Farmacia Cirugía' || area==='Farmacia Urgencias');
+  const usaArs = (area==='Farmacia Cirugía' || area==='Farmacia Urgencias');
   if(area==='Farmacia Cirugía' || area==='Farmacia Urgencias' || area==='Farmacia UCI'){
     const incompletos = [];
     patients.forEach((p,idx)=>{
@@ -1642,7 +1663,6 @@ function validarReporte(){
         const falta=[];
         if(!p.cama.trim()) falta.push('cama');
         if(!p.nombre.trim()) falta.push('nombre');
-        if(!(p.ars||'').trim()) falta.push('ARS');
         if(falta.length){
           const quien = p.nombre.trim() || (p.cama.trim()?('cama '+p.cama.trim()):('Paciente '+(idx+1)));
           incompletos.push(`${sec.key} — ${quien}: falta ${falta.join(', ')}`);
@@ -1659,7 +1679,15 @@ function validarReporte(){
   if(state.area==='Farmacia Cirugía'){
     document.querySelectorAll('[data-inv]').forEach((inp,i)=>{ if(inp.value.trim()==='') invVacios.push(CONSIGNADOS[i]); });
   }
-  if(INV_EMERG.length){
+  // Inventario físico: en Central solo se exige si hay pacientes en secciones UCI
+  // (UCIAD, UCIN, UCIPED, Neonatal). En las demás áreas, se exige siempre.
+  let exigirInvFis = INV_EMERG.length>0;
+  if(state.area==='Servicio Farmacéutico Central'){
+    const seccionesUCI=['UCIAD','UCIN','UCIPED','Neonatal'];
+    const hayPacUCI = seccionesUCI.some(k => (centralPats[k]||[]).some(p=>p.nombre.trim()));
+    exigirInvFis = exigirInvFis && hayPacUCI;
+  }
+  if(exigirInvFis){
     document.querySelectorAll('[data-invem]').forEach((inp,i)=>{ if(inp.value.trim()==='') invVacios.push(INV_EMERG[i]); });
   }
   if(invVacios.length){
@@ -1807,6 +1835,7 @@ async function generarPDF(msgArg){
 // ---- Enviar: texto + PDF juntos, con un solo botón ----
 document.getElementById('sendBtn').onclick=async()=>{
   if(!validarReporte()) return;
+  let enviadoOK=false;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   const msg=buildMessage();
   // ¿El navegador puede compartir archivos? (celular) — se decide ANTES para actuar dentro del toque
@@ -1875,10 +1904,24 @@ document.getElementById('sendBtn').onclick=async()=>{
       }
     }
     avisoConstancias();
+    // Dejar el formulario en blanco para el siguiente turno (tras un envío correcto)
+    enviadoOK=true;
   }catch(e){
     alert('No se pudo generar el PDF:\n\n'+((e&&e.message)?e.message:e));
   }finally{
     btn.disabled=false; btn.textContent=old;
+    if(enviadoOK){
+      // guardar el área actual y limpiar todo lo demás
+      const areaActual=state.area;
+      window.__restaurandoArea=true;
+      limpiarCampos();
+      // volver a seleccionar la misma área (re-render limpio) sin pedir confirmación
+      const bt=[...document.querySelectorAll('#areaSeg button')].find(x=>x.dataset.area===areaActual);
+      if(bt) bt.click();
+      window.__restaurandoArea=false;
+      render();
+      flash('✅ Enviado · formulario en blanco para el siguiente turno');
+    }
   }
 };
 
