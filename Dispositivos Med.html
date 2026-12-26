@@ -286,6 +286,33 @@ footer{text-align:center;padding:14px;font-size:11px;color:var(--ink3);backgroun
 @media(max-width:400px){.tabs .tab{padding:5px 8px;font-size:11.5px}.ht{font-size:11.5px}.search{font-size:12.5px}.atc-line{max-width:150px}}
 
 
+/* ---------- riel de categorías en la franja lateral ----------
+   Algunos teléfonos reservan una columna a la derecha para el reloj y sus
+   propios botones. Cuando esa columna existe y es suficientemente ancha, se
+   aprovecha para las pestañas de categoría en vez de dejarla vacía. La clase
+   la pone el script, midiendo el margen seguro real del aparato. */
+.riel{display:none}
+html.franja .riel{
+  display:flex;flex-direction:column;gap:9px;align-items:center;
+  position:fixed;z-index:60;top:50%;transform:translateY(-50%);
+  right:max(5px,calc((env(safe-area-inset-right) - 46px) / 2));
+  background:rgba(255,255,255,.94);border-radius:var(--rf);
+  padding:8px 5px;box-shadow:0 3px 14px rgba(26,25,23,.18);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.franja .rb{
+  width:42px;border:none;background:transparent;border-radius:var(--rf);
+  padding:7px 0;cursor:pointer;font-family:inherit;color:var(--ink2);
+  display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1}
+html.franja .rb b{font-size:16px;font-weight:700;letter-spacing:-.02em}
+html.franja .rb i{font-size:8.5px;font-style:normal;font-weight:600;letter-spacing:.02em}
+html.franja .rb.active{background:var(--canvas);color:var(--brand)}
+html.franja .rb-D{color:#0B6A73}html.franja .rb-M{color:#1B4F8A}html.franja .rb-L{color:#5B3C99}
+html.franja .rb-D.active{background:var(--disp-soft);color:#09545C}
+html.franja .rb-M.active{background:var(--med-soft);color:#153E6D}
+html.franja .rb-L.active{background:var(--lab-soft);color:#4A307D}
+/* con el riel puesto, las pestañas de arriba sobran */
+html.franja .tabs{display:none}
+
 /* ---------- iPhone instalado en la pantalla de inicio ----------
    En modo standalone la página ocupa la pantalla completa, así que la barra
    de estado (Dynamic Island) y el indicador de inicio tapan el contenido si
@@ -335,6 +362,12 @@ footer{text-align:center;padding:14px;font-size:11px;color:var(--ink3);backgroun
     <button class="tab tab-L" id="tabL" onclick="switchCat('L')">Laboratorio</button>
   </div>
   <select class="search almsel" id="clas-select" onchange="pickClas(this.value)" aria-label="Filtrar por clasificaci&oacute;n" style="display:none"></select>
+  <nav class="riel" id="riel" aria-label="Categor&iacute;as">
+    <button class="rb active" id="railT" onclick="switchCat('T')" title="Todos"><b>T</b><i>Todos</i></button>
+    <button class="rb rb-D" id="railD" onclick="switchCat('D')" title="Dispositivos"><b>D</b><i>Disp.</i></button>
+    <button class="rb rb-M" id="railM" onclick="switchCat('M')" title="Medicamentos"><b>M</b><i>Medic.</i></button>
+    <button class="rb rb-L" id="railL" onclick="switchCat('L')" title="Laboratorio"><b>L</b><i>Lab.</i></button>
+  </nav>
   <div class="sw"><span class="si">&#x1F50D;</span><input class="search" type="text" id="search" placeholder="Buscar art&iacute;culo o c&oacute;digo..." oninput="applyFilters()" autocomplete="off"></div>
   
   <div class="tabs vsw">
@@ -544,7 +577,10 @@ function switchView(v){
 }
 function switchCat(c){
   cat=c;alm="";tipo="";clas="";limit=80;sc=0;sd=1;
-  ["T","D","M","L"].forEach(function(x){document.getElementById("tab"+x).classList.toggle("active",c===x);});
+  ["T","D","M","L"].forEach(function(x){
+    document.getElementById("tab"+x).classList.toggle("active",c===x);
+    var r=document.getElementById("rail"+x); if(r) r.classList.toggle("active",c===x);
+  });
   document.getElementById("search").placeholder=c==="D"?"Buscar art\u00edculo o c\u00f3digo...":c==="T"?"Buscar en todo el inventario...":"Buscar medicamento o c\u00f3digo...";
   buildList(document);applyFilters();
 }
@@ -823,6 +859,22 @@ buildList(document);applyFilters();
     man.href = URL.createObjectURL(
       new Blob([JSON.stringify(m)], { type: "application/manifest+json" }));
   } catch (e) { /* si el navegador no lo permite, la pagina funciona igual */ }
+})();
+
+/* ¿El aparato reserva una columna a la derecha? Se mide el margen seguro real
+   y, si da para los botones, se enciende el riel de categorías. */
+(function () {
+  function medir() {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;visibility:hidden;padding-right:env(safe-area-inset-right)";
+    document.body.appendChild(d);
+    var v = parseFloat(getComputedStyle(d).paddingRight) || 0;
+    d.remove();
+    document.documentElement.classList.toggle("franja", v >= 46);
+  }
+  medir();
+  window.addEventListener("resize", medir);
+  window.addEventListener("orientationchange", function () { setTimeout(medir, 250); });
 })();
 
 /* Teléfonos plegables: al abrir o cerrar la pantalla el ancho cambia de golpe
