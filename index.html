@@ -16,7 +16,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Inter",Arial,sans-serif;background:#F0EFED;color:#1A1917;min-height:100vh;min-height:100dvh}
-.frame{max-width:1350px;margin:20px auto;background:#fff;border:1px solid #D8D5CE;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1);padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right))}
+.frame{max-width:1350px;margin:20px auto;background:#fff;border:1px solid #D8D5CE;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1)}
 header{background:linear-gradient(135deg,#2C2C2A 0%,#444441 100%);color:#fff;padding:0 24px;padding-top:max(0px,env(safe-area-inset-top));padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;height:70px}
 .hl{display:flex;align-items:center;gap:14px}
 .lw{background:#fff;border-radius:8px;padding:5px 10px;display:flex;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -30,9 +30,8 @@ header{background:linear-gradient(135deg,#2C2C2A 0%,#444441 100%);color:#fff;pad
 .tabs{display:flex;gap:3px;background:#F0EFED;padding:4px;border-radius:10px}
 .tab{padding:7px 20px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:#888780;font-family:"Inter",sans-serif;transition:all .15s}
 .tab.active{background:#1B4F8A;color:#fff;box-shadow:0 2px 8px rgba(27,79,138,.25)}
-html.franja .tabs{display:none}
-html.franja .franja-rail{display:flex}
-html.franja .main{padding-right:62px}
+html.franja .franja-rail{display:none}
+html.franja .frame{margin-left:max(6px,env(safe-area-inset-left));margin-right:max(6px,env(safe-area-inset-right))}
 .franja-rail{display:none;position:fixed;top:50%;right:max(8px,env(safe-area-inset-right));transform:translateY(-50%);flex-direction:column;gap:8px;z-index:900;background:rgba(240,239,237,.95);padding:8px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
 .franja-rail .tab{width:100%;text-align:center;writing-mode:horizontal-tb}
 .sw{position:relative;flex:1;min-width:200px}
@@ -535,7 +534,7 @@ function fetchMedInfo(nombre){
 }
 
 buildTree();renderTable();
-function applyFranja(){var on=Math.min(screen.width,screen.height)===466&&Math.max(screen.width,screen.height)===678&&devicePixelRatio===3&&innerWidth>=620;document.documentElement.classList.toggle("franja",on);}
+function applyFranja(){var on=Math.min(screen.width,screen.height)===466&&Math.max(screen.width,screen.height)===678&&devicePixelRatio===3;document.documentElement.classList.toggle("franja",on);}
 var _redrawT;function scheduleRedraw(){clearTimeout(_redrawT);_redrawT=setTimeout(function(){applyFranja();renderTable();},180);}
 applyFranja();
 addEventListener("resize",scheduleRedraw);
