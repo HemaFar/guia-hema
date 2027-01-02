@@ -294,35 +294,6 @@
   details summary::-webkit-details-marker{display:none}
   details summary::before{content:"▸ ";}
   details[open] summary::before{content:"▾ ";}
-
-  /* ====== Ajuste solo para el teléfono plegable (466x678 @3, ancho desplegado) ====== */
-  /* El fondo lo lleva <header>, por eso el padding-right NO va al header ni al body:
-     solo al bloque de contenido (.wrap), para no cortar el encabezado y evitar
-     la franja blanca arriba a la derecha. */
-  html.franja .wrap{
-    padding-right:62px;
-  }
-  /* Ocultar las pestañas de arriba (selector de área) */
-  html.franja #areaSeg{ display:none; }
-  /* Botones principales: riel vertical fijo pegado al borde derecho */
-  html.franja .fab{
-    left:auto; right:0; top:0; bottom:0;
-    width:62px;
-    background:linear-gradient(#eceef1cc,#eceef1);
-    padding:max(10px, env(safe-area-inset-top)) 7px max(14px, env(safe-area-inset-bottom)) 7px;
-    display:flex; align-items:center;
-  }
-  html.franja .fab .inner{
-    max-width:none; margin:0;
-    flex-direction:column; width:100%; height:100%;
-    justify-content:center; gap:12px;
-  }
-  html.franja .fab button{
-    flex:0 0 auto; width:100%;
-    padding:14px 6px; font-size:12px; line-height:1.15;
-    white-space:normal; word-break:break-word;
-  }
-  html.franja #resetBtn{ flex:0 0 auto; font-size:20px; padding:12px 6px; }
 </style>
 </head>
 <body>
@@ -1988,26 +1959,12 @@ function copiarTexto(txt){
 loadState();
 render();
 
-// ====== Ajuste solo para el teléfono plegable (466x678 @3, pantalla desplegada) ======
-function aplicarFranja(){
-  try{
-    const esFranja =
-      Math.min(screen.width, screen.height) === 466 &&
-      Math.max(screen.width, screen.height) === 678 &&
-      window.devicePixelRatio === 3 &&
-      window.innerWidth >= 620;
-    document.documentElement.classList.toggle('franja', esFranja);
-  }catch(e){}
-}
-aplicarFranja();
-// Redibujar el contenido al cambiar tamaño u orientación, con 180 ms de espera
-let __franjaTimer=null;
+// Redibujar el contenido al cambiar tamaño u orientación (p. ej. al plegar/desplegar),
+// con 180 ms de espera. Inofensivo en cualquier aparato.
+let __redibujarTimer=null;
 function __redibujar(){
-  clearTimeout(__franjaTimer);
-  __franjaTimer=setTimeout(()=>{
-    aplicarFranja();
-    try{ render(); }catch(e){}
-  }, 180);
+  clearTimeout(__redibujarTimer);
+  __redibujarTimer=setTimeout(()=>{ try{ render(); }catch(e){} }, 180);
 }
 window.addEventListener('resize', __redibujar);
 window.addEventListener('orientationchange', __redibujar);

@@ -217,29 +217,29 @@ footer{text-align:center;padding:12px;font-size:11px;color:#AAAAA8;background:#F
 
 
 
-/* ==== Pantallas muy estrechas (frontal iPhone Duo, ~150-320px CSS): barra completa sin encimar ==== */
-@media (max-width:380px){
-  .toolbar{padding:8px 10px;gap:6px}
-  .mob-menu-btn{order:1}
-  .tabs{order:2}
-  .tab{padding:6px 12px;font-size:12px}
-  .legend-btn{order:3}
-  .sw{order:4;flex:1 1 100%;min-width:0}          /* buscador en su propia fila completa, sin exigir 200px */
-}
-@media (max-width:300px){
-  .toolbar{padding:7px 8px;gap:5px}
-  .mob-menu-btn{order:1;flex:0 0 auto;padding:7px 10px;font-size:15px}
-  .legend-btn{order:2;flex:1 1 auto;justify-content:center;padding:7px 8px;font-size:11px}
-  .tabs{order:3;flex:1 1 100%}                      /* pestañas en fila completa, reparten ancho */
-  .tab{flex:1 1 0;padding:7px 4px;font-size:12px;text-align:center}
-  .sw{order:4;flex:1 1 100%;min-width:0}            /* buscador en fila completa */
-  .search{font-size:12.5px;padding:8px 12px 8px 32px}
+
+
+
+/* ==== Pantallas muy estrechas (frontal iPhone Duo, ~150-340px): todo en una columna, nada se corta ==== */
+@media (max-width:340px){
+  /* Barra: pestañas en su propia fila completa arriba; menú+leyenda+buscador debajo */
+  .toolbar{padding:8px;gap:6px}
+  .tabs{order:1;flex:0 0 100%;width:100%;display:flex;box-sizing:border-box;padding:3px;gap:2px}
+  .tab{flex:1 1 0;padding:7px 2px;font-size:11.5px;text-align:center;min-width:0;white-space:nowrap}
+  .mob-menu-btn{order:2;flex:0 0 auto;padding:7px 10px;font-size:15px}
+  .legend-btn{order:3;flex:1 1 auto;justify-content:center;padding:7px 8px;font-size:11px;white-space:nowrap;min-width:0}
+  .sw{order:4;flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box}
+  .search{font-size:12.5px;padding:8px 12px 8px 32px;box-sizing:border-box}
   .si{left:9px;font-size:14px}
-  .statsbar{padding:8px 10px}
-  table{font-size:11.5px}
-  thead th{padding:8px 8px;font-size:10px;letter-spacing:.03em}
-  td{padding:8px 8px}
-  .mn{font-size:12px}
+  .statsbar{padding:8px;gap:6px}
+  /* Tabla -> una sola columna: el ATC se apila bajo el nombre en la misma fila */
+  table,thead,tbody,tr,td{display:block;width:auto}
+  thead{display:none}
+  tbody tr{padding:11px 10px;border-bottom:1px solid #EEE}
+  td{padding:0!important;border:none!important}
+  td:first-child{margin-bottom:6px}           /* nombre arriba */
+  td:last-child{padding-left:0!important}       /* grupo ATC + iconos debajo, alineados a la izquierda */
+  header{padding:12px 10px!important}
   .frame{margin:0;border-radius:0}
 }
 
